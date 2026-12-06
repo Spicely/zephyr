@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build Release APK",
+      "type": "shell",
+      "command": "flutter build apk --release --flavor zephyr --dart-define-from-file=config/prod.json --split-debug-info=build/symbols --obfuscate"
+    },
+    {
+      "label": "Build Release IPA",
+      "type": "shell",
+      "command": "flutter build ipa --release --dart-define-from-file=config/prod.json --split-debug-info=build/symbols --obfuscate"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+output: dist/
+releases:
+  - name: dev
+    jobs:
+      - name: release-dev-android
+        package:
+          platform: android
+          name: release-dev-android
+          target: apk
+          build_args:
+            flavor: zephyr
+            target-platform: android-arm,android-arm64
+            dart-define-from-file: config/dev.json
+      - name: release-dev-ios
+        package:
+          platform: ios
+          target: ipa
+          build_args:
+            dart-define-from-file: config/dev.json
+  - name: prod
+    jobs:
+      - name: release-android
+        package:
+          platform: android
+          target: apk
+          build_args:
+            flavor: zephyr
+            target-platform: android-arm,android-arm64
+            dart-define-from-file: config/prod.json
+      - name: release-ios
+        package:
+          platform: ios
+          target: ipa
+          build_args:
+            dart-define-from-file: config/prod.json
+      - name: release-windows
+        package:
+          platform: windows
+          target: exe
+          build_args:
+            dart-define-from-file: config/prod.json
+      - name: release-macos
+        package:
+          platform: macos
+          target: dmg
+          build_args:
+            dart-define-from-file: config/prod.json

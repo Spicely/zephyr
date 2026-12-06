@@ -1,0 +1,6 @@
+app_id: 5B599538-42B1-4826-E479-FF079F21A65D
+publisher: Zephyr
+display_name: zephyr
+create_desktop_icon: true
+locales:
+  - en

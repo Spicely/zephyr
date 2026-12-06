@@ -1,0 +1,64 @@
+name: zephyr
+description: A lightweight, zero-Mason Flutter starter powered by Riverpod 3, GoRouter, Drift, and Dio.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl:
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^3.0.0
+  go_router:
+  flutter_smart_dialog:
+  permission_handler:
+  path:
+  path_provider:
+  drift:
+  drift_flutter:
+  package_info_plus:
+  webview_flutter:
+  dio:
+  logger:
+  cookie_jar:
+  pretty_dio_logger:
+  open_file:
+  url_launcher:
+  shimmer:
+  cached_network_image:
+  flutter_spinkit:
+  flutter_screenutil:
+  device_info_plus:
+  flutter_html:
+  tap_debouncer:
+  uuid:
+  back_to_desktop:
+    git:
+      url: https://github.com/Spicely/android_back_to_desktop.git
+  flutter_bugly:
+  easy_refresh:
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  drift_dev:
+  build_runner:
+  json_serializable:
+  flutter_launcher_icons:
+  flutter_native_splash:
+  flutter_gen_runner:
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/components/
+
+flutter_intl:
+  enabled: true
