@@ -1,17 +1,29 @@
-# 1. UI Widgets (`lib/widgets`)
+# 1. UI Widgets (`lib/widgets/<category>/`)
 
-Always reuse components from `lib/widgets/` over raw boilerplate:
+All reusable UI components MUST be grouped into semantic category directories under `lib/widgets/` (never place standalone single-file widgets directly in `lib/widgets/` root, as multiple sibling variants belong together by category):
 
-- **`CachedImage`** (`lib/widgets/cached_image.dart`): DPR-aware network/asset/file/memory image widget with `Shimmer` placeholder and rounded corners.
-- **`PrimaryButton`** (`lib/widgets/primary_button.dart`): Gradient primary button with built-in `TapDebouncer`.
-- **`AsyncButton`** (`lib/widgets/async_button.dart`): Async button with loading spinner and `zephyr.tools.exceptionCapture`.
-- **`RefreshView`** (`lib/widgets/refresh_view.dart`): Unified pull-to-refresh, load-more, `initData` skeleton, and `EmptyView` wrapper.
-- **`SettingTile`** (`lib/widgets/setting_tile.dart`): Configurable row (`title`, `value`, `leading`, `showArrow`, `showDivider`, `onTap`).
-- **`GridBox` & `GridItem`** (`lib/widgets/grid_box.dart`): Non-scrolling grid layout and tile.
-- **`AsyncView<T>`** (`lib/widgets/async_view.dart`): Future state builder with retryable error view and `AsyncViewController.reload()`.
-- **`KeepAliveBox`** (`lib/widgets/keep_alive_box.dart`): `AutomaticKeepAliveClientMixin` wrapper for `PageView` / `TabBarView` tabs.
-- **`EmptyView`** (`lib/widgets/empty_view.dart`): Empty-state overlay.
-- **`SectionDivider`** (`lib/widgets/section_divider.dart`): Centered text flanked by `Divider`s.
-- **`PageShell`** (`lib/widgets/page_shell.dart`): Root route wrapper handling double-back exit, Android `isBackToDesktop`, and tap-outside unfocus.
-- **`CountdownText`** (`lib/widgets/countdown_text.dart`): Verification code countdown driven by `CountdownController`.
-- **Dialogs** (`lib/widgets/dialogs/`): Place custom dialogs (`PermissionDialog`, `PrivacyDialog`, `UpgradeDialog`) in `lib/widgets/dialogs/` and invoke via `SmartDialog.show`.
+- **`buttons/`** — Button variants:
+  - `primary_button.dart` (`PrimaryButton`): Gradient primary button with built-in `TapDebouncer`.
+  - `async_button.dart` (`AsyncButton`): Async button with loading spinner and `zephyr.tools.exceptionCapture`.
+- **`dialogs/`** — Modal dialogs & sheets invoked via `SmartDialog.show` (route internal links via `NavigationMixin`, resolve action labels via `S.of(context)`):
+  - `confirm_dialog.dart` (`ConfirmDialog`): Reusable Cupertino confirmation dialog via `ConfirmDialog.show(...)`.
+  - `permission_dialog.dart` (`PermissionDialog`)
+  - `privacy_dialog.dart` (`PrivacyDialog`)
+  - `upgrade_dialog.dart` (`UpgradeDialog`): Lightweight native HTML/link parser without `flutter_html`.
+- **`feedback/`** — Loading, empty, pull-to-refresh & state containers:
+  - `async_view.dart` (`AsyncView<T>`): Future state builder with retryable error view and `AsyncViewController.reload()`.
+  - `empty_view.dart` (`EmptyView`): Empty-state overlay defaulting to `S.of(context).noData`.
+  - `refresh_view.dart` (`RefreshView`): Unified pull-to-refresh, load-more, `initData` skeleton, and `EmptyView` wrapper.
+  - `widget_theme.dart` (`WidgetTheme` / `widgetTheme`): Shared loading/error widget builder configuration.
+- **`forms/`** — Form inputs & verification helpers:
+  - `countdown_text.dart` (`CountdownText`): Verification code countdown driven by `CountdownController` and `S.of(context)`.
+- **`layout/`** — Page shells, structural containers & dividers:
+  - `page_shell.dart` (`PageShell`): Root route wrapper handling double-back exit, Android `isBackToDesktop`, and tap-outside unfocus.
+  - `keep_alive_box.dart` (`KeepAliveBox`): `AutomaticKeepAliveClientMixin` wrapper for `PageView` / `TabBarView` tabs.
+  - `grid_box.dart` (`GridBox` & `GridItem`): Non-scrolling grid layout and tile.
+  - `section_divider.dart` (`SectionDivider`): Centered text flanked by `Divider`s.
+  - `aurora_backdrop.dart` (`AuroraBackdrop`): Multi-stop gradient backdrop container.
+- **`media/`** — Images, avatars & graphic renderers:
+  - `cached_image.dart` (`CachedImage`): DPR-aware network/asset/file/memory image widget with `Shimmer` placeholder and rounded corners.
+- **`tiles/`** — List rows & interactive cells:
+  - `setting_tile.dart` (`SettingTile`): Configurable row (`title`, `value`, `leading`, `showArrow`, `showDivider`, `onTap`).

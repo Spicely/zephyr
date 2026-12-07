@@ -9,7 +9,7 @@ class BrowserController extends Notifier<double> {
   BrowserController(this.params);
 
   final BrowserParams params;
-  late final WebViewController webViewController;
+  late WebViewController webViewController;
 
   @override
   double build() {

@@ -9,12 +9,7 @@ class ApiClient {
   final bool debug;
 
   ApiClient._({this.debug = false}) {
-    _dio.transformer = BackgroundTransformer();
-    _dio.httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () => HttpClient()
-        ..idleTimeout = const Duration(seconds: 15)
-        ..maxConnectionsPerHost = 12,
-    );
+    configureDioForPlatform(_dio);
     if (debug) {
       _dio.interceptors.add(PrettyDioLogger(requestBody: true, responseBody: true, compact: true));
     }

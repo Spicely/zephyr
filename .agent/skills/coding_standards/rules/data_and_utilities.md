@@ -10,6 +10,6 @@ Access core services via `zephyr` (`lib/core/zephyr.dart`):
 - `AppConfig` (`lib/core/config/app_config.dart`) — compile-time `--dart-define-from-file=config/*.json` constants.
 
 ### Mixins (`lib/core/mixins/`)
-- **`NavigationMixin`**: Define explicit named navigation methods (`toBrowser`, `toSettings`) wrapping `AppRouter.router`; never scatter `AppRouter` calls or string-switching inside Pages.
+- **`NavigationMixin`**: Define explicit named navigation methods (`goHome`, `toBrowser`, `toSettings`) wrapping `AppRouter.router`; never scatter `AppRouter.router` calls inside Pages, Controllers, or Dialogs.
 - **`PermissionMixin`**: Platform-aware permission checks with compliance banner prompts.
 - **`FocusMixin`**: Safe keyboard focus dismissal.

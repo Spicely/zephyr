@@ -1,13 +1,13 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../generated/l10n.dart';
 import '../exceptions.dart';
 import '../zephyr.dart';
 
@@ -17,22 +17,26 @@ mixin PermissionMixin {
   bool _ok(PermissionStatus s) => s.isGranted || s.isLimited;
 
   Future<void> _ensure(Permission p, PermissionType type, String msg) async {
+    if (kIsWeb) return;
     if (!_ok(await p.request())) throw PermissionException(type, msg);
   }
 
-  Future<void> requestLocationPermission() => _ensure(Permission.location, PermissionType.location, '定位权限获取失败');
-  Future<void> requestCameraPermission() => _ensure(Permission.camera, PermissionType.camera, '相机权限获取失败');
-  Future<void> requestMicrophonePermission() => _ensure(Permission.microphone, PermissionType.microphone, '麦克风权限获取失败');
+  Future<void> requestLocationPermission() => _ensure(Permission.location, PermissionType.location, S.current.locationPermFailed);
+  Future<void> requestCameraPermission() => _ensure(Permission.camera, PermissionType.camera, S.current.cameraPermFailed);
+  Future<void> requestMicrophonePermission() => _ensure(Permission.microphone, PermissionType.microphone, S.current.micPermFailed);
 
   Future<void> requestStoragePermission() async {
-    if (kIsWeb || (!Platform.isIOS && !Platform.isAndroid)) return;
-    const title = '相册权限使用说明';
-    final desc = '${zephyr.config.appName}正在向您获取"存储权限"，同意后，用于为您提供图片保存/视频保存/文件下载功能';
+    final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    if (!isIos && !isAndroid) return;
+    final s = S.current;
+    final title = s.storagePermTitle;
+    final desc = s.storagePermDesc(zephyr.config.appName);
 
-    if (Platform.isIOS) {
+    if (isIos) {
       if (_ok(await Permission.photos.status)) return;
       if (await _withBanner(title, desc, () async => _ok(await Permission.photos.request()))) return;
-      throw const PermissionException(PermissionType.storage, '存储权限获取失败');
+      throw PermissionException(PermissionType.storage, s.storagePermFailed);
     }
 
     final sdkInt = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
@@ -44,20 +48,21 @@ mixin PermissionMixin {
       if (await Permission.storage.isGranted) return;
       if (await _withBanner(title, desc, () async => (await Permission.storage.request()).isGranted)) return;
     }
-    throw const PermissionException(PermissionType.storage, '存储权限获取失败');
+    throw PermissionException(PermissionType.storage, s.storagePermFailed);
   }
 
   Future<void> requestInstallPermission() async {
-    if (kIsWeb || !Platform.isAndroid || await Permission.requestInstallPackages.isGranted) return;
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android || await Permission.requestInstallPackages.isGranted) return;
+    final s = S.current;
     final ok = await _withBanner(
-      '应用安装权限使用说明',
-      '${zephyr.config.appName}正在向您获取"应用安装权限"，同意后，用于在应用内打开应用的安装页面，以便用户安装最新的应用。',
+      s.installPermTitle,
+      s.installPermDesc(zephyr.config.appName),
       () async {
         await Future<void>.delayed(const Duration(milliseconds: 600));
         return (await Permission.requestInstallPackages.request()).isGranted;
       },
     );
-    if (!ok) throw const PermissionException(PermissionType.installPackages, '安装权限获取失败');
+    if (!ok) throw PermissionException(PermissionType.installPackages, s.installPermFailed);
   }
 
   Future<bool> _withBanner(String title, String message, Future<bool> Function() action) async {

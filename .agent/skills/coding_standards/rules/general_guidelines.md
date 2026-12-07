@@ -1,6 +1,9 @@
 # 3. General Guidelines
 
-- **Architecture:** Feature-first pages under `lib/features/<feature>/`, shared widgets under `lib/widgets/`, core infrastructure under `lib/core/`.
-- **State Management:** Use `flutter_riverpod` (`Notifier` / `NotifierProvider`, handwritten without codegen).
+- **Architecture:** Feature-first pages under `lib/features/<feature>/`, categorized shared widgets under `lib/widgets/<category>/` (`buttons/`, `dialogs/`, `feedback/`, `forms/`, `layout/`, `media/`, `tiles/` — never loose single files directly in `lib/widgets/`), and core infrastructure under `lib/core/`.
+- **Localization (`l10n`):** Define ALL multi-language copy in `lib/l10n/intl_zh.arb` and `lib/l10n/intl_en.arb`, regenerate `lib/generated/l10n.dart` via `dart run tool/generate_l10n.dart` (or Flutter Intl), and read strings via `S.of(context)` in widgets (`S.current` in non-UI controllers/services). Drive runtime `Locale` switching via `globalControllerProvider` wired to `MaterialApp.router(locale: ...)` — **never** create custom translation maps or separate `i18n` helper classes.
+- **UI Package Imports (Flutter 3.47+):** Import `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart` (use `show` when importing both in the same file) instead of deprecated `package:flutter/material.dart` or `package:flutter/cupertino.dart`. Import `GlobalMaterialLocalizations` from `package:material_ui/material_ui.dart` and `GlobalCupertinoLocalizations` from `package:cupertino_ui/cupertino_ui.dart`.
+- **Modern Flutter APIs:** Use `PopScope` (`onPopInvokedWithResult`) over `WillPopScope`, `Color.withValues(alpha: ...)` over `withOpacity`, `WidgetStateProperty` over `MaterialStateProperty`, and `Switch.adaptive(activeTrackColor: ...)` over `activeColor`.
+- **State Management:** Use `flutter_riverpod` (`Notifier` / `NotifierProvider`, handwritten without codegen). Declare controller-owned disposable fields initialized inside `build()` as `late` (never `late final`, so `ref.invalidate` rebuilds safely) and register cleanup via `ref.onDispose(...)`.
 - **Category UI:** Prefer `TabBar + TabBarView` for category switching.
 - **Colors & Tokens:** Read theme colors from `context.tokens` (`lib/core/theme/theme_tokens.dart`).

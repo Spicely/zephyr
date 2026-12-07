@@ -1,13 +1,14 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
 
-String _defaultBuilder(int t) => '重新获取${t}s';
+import 'package:material_ui/material_ui.dart';
+
+import '../../generated/l10n.dart';
 
 class CountdownText extends StatefulWidget {
   final int countdown;
   final CountdownController controller;
-  final String label, endLabel;
-  final String Function(int time) builder;
+  final String? label, endLabel;
+  final String Function(int time)? builder;
   final Color? primaryColor;
   final VoidCallback? onTimeEnd;
 
@@ -15,10 +16,10 @@ class CountdownText extends StatefulWidget {
     super.key,
     required this.controller,
     this.countdown = 60,
-    this.label = '获取验证码',
-    this.endLabel = '重新获取',
+    this.label,
+    this.endLabel,
     this.primaryColor,
-    this.builder = _defaultBuilder,
+    this.builder,
     this.onTimeEnd,
   });
 
@@ -33,8 +34,8 @@ typedef CodeTimeHandle = CountdownHandle;
 class _CountdownTextState extends State<CountdownText> {
   Timer? _timer;
   late int _seconds = widget.countdown;
-  late String _label = widget.label;
   bool _available = true;
+  bool _hasCompletedOnce = false;
 
   @override
   void initState() {
@@ -59,10 +60,16 @@ class _CountdownTextState extends State<CountdownText> {
   }
 
   @override
-  Widget build(BuildContext context) => Text(
-    _label,
-    style: TextStyle(fontSize: 12, color: _available ? widget.primaryColor : Theme.of(context).disabledColor),
-  );
+  Widget build(BuildContext context) {
+    final s = S.maybeOf(context) ?? S.current;
+    final display = _available
+        ? (_hasCompletedOnce ? (widget.endLabel ?? s.resendVerifyCode) : (widget.label ?? s.getVerifyCode))
+        : (widget.builder?.call(_seconds) ?? s.resendInSeconds(_seconds));
+    return Text(
+      display,
+      style: TextStyle(fontSize: 12, color: _available ? widget.primaryColor : Theme.of(context).disabledColor),
+    );
+  }
 
   Future<void> _startTimer(void Function(CountdownHandle next) func) async {
     if (!_available) return;
@@ -73,18 +80,19 @@ class _CountdownTextState extends State<CountdownText> {
       await completer.future;
       if (!mounted) return;
       _timer?.cancel();
-      _seconds = widget.countdown;
-      setState(() => _label = widget.builder(_seconds));
+      setState(() => _seconds = widget.countdown);
       _timer = Timer.periodic(const Duration(seconds: 1), (t) {
         if (!mounted) return t.cancel();
         if (--_seconds <= 0) {
           t.cancel();
-          _seconds = widget.countdown;
-          _available = true;
-          setState(() => _label = widget.endLabel);
+          setState(() {
+            _seconds = widget.countdown;
+            _available = true;
+            _hasCompletedOnce = true;
+          });
           widget.onTimeEnd?.call();
         } else {
-          setState(() => _label = widget.builder(_seconds));
+          setState(() {});
         }
       });
     } catch (_) {
@@ -94,9 +102,13 @@ class _CountdownTextState extends State<CountdownText> {
 
   void _reset() {
     _timer?.cancel();
-    _available = true;
-    _seconds = widget.countdown;
-    if (mounted) setState(() => _label = widget.label);
+    if (mounted) {
+      setState(() {
+        _available = true;
+        _hasCompletedOnce = false;
+        _seconds = widget.countdown;
+      });
+    }
   }
 }
 

@@ -2,17 +2,18 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_bugly/flutter_bugly.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
+import '../../core/mixins/navigation_mixin.dart';
+import '../../core/platform/platform_adapter.dart';
 import '../../core/zephyr.dart';
 import '../../gen/assets.gen.dart';
 import '../../router/app_router.dart';
 import '../../widgets/dialogs/privacy_dialog.dart';
 import '../home/global_controller.dart';
 
-class SplashController extends Notifier<void> {
+class SplashController extends Notifier<void> with NavigationMixin {
   static const _privacyTag = 'privacy_dialog';
 
   final AssetGenImage splash = Assets.images.splash;
@@ -47,7 +48,7 @@ class SplashController extends Notifier<void> {
   }
 
   Future<void> onAgree() async {
-    FlutterBugly.init(
+    initCrashReporter(
       androidAppId: zephyr.config.sdkConfig.buglyAndroidAppId,
       iOSAppId: zephyr.config.sdkConfig.buglyIosAppId,
     );
@@ -68,7 +69,7 @@ class SplashController extends Notifier<void> {
         }
       }
     }
-    AppRouter.router.go(Routes.home);
+    goHome();
   }
 }
 

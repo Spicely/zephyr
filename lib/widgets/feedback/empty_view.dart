@@ -1,29 +1,32 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../generated/l10n.dart';
 
 class EmptyView extends StatelessWidget {
   final bool? isEmpty;
   final Widget? child, emptyChild;
-  final String emptyText;
+  final String? emptyText;
 
   const EmptyView({
     super.key,
     this.child,
     this.emptyChild,
     this.isEmpty,
-    this.emptyText = '暂无数据',
+    this.emptyText,
   });
 
   @override
   Widget build(BuildContext context) {
     final showEmpty = isEmpty ?? false;
+    final resolvedText = emptyText ?? S.maybeOf(context)?.noData ?? S.current.noData;
     final placeholder = Center(
       child: emptyChild ??
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               10.verticalSpace,
-              Text(emptyText, style: TextStyle(fontSize: 14.sp, color: Colors.grey)),
+              Text(resolvedText, style: TextStyle(fontSize: 14.sp, color: Colors.grey)),
             ],
           ),
     );

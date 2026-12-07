@@ -82,12 +82,14 @@ Future<void> main(List<String> args) async {
     await dst.writeAsString(_rebrand(await src.readAsString(), projectName, displayName, flavor));
   }
 
-  // 仅拷贝图标生成脚本，不拷贝 create.dart 与 templates/ 母版目录
-  final iconScript = File('${templateRoot.path}/tool/generate_icons.dart');
-  if (await iconScript.exists()) {
-    final dstIcon = File('${targetDir.path}/tool/generate_icons.dart');
-    await dstIcon.parent.create(recursive: true);
-    await iconScript.copy(dstIcon.path);
+  // 仅拷贝工具生成脚本，不拷贝 create.dart 与 templates/ 母版目录
+  for (final scriptName in ['generate_icons.dart', 'generate_l10n.dart']) {
+    final srcScript = File('${templateRoot.path}/tool/$scriptName');
+    if (await srcScript.exists()) {
+      final dstScript = File('${targetDir.path}/tool/$scriptName');
+      await dstScript.parent.create(recursive: true);
+      await srcScript.copy(dstScript.path);
+    }
   }
 
   if (platformSet.contains('macos')) {
@@ -96,6 +98,7 @@ Future<void> main(List<String> args) async {
       Directory('${targetDir.path}/macos/packaging'),
       transformText: (t) => _rebrand(t, projectName, displayName, flavor),
     );
+    await _configureMacos(targetDir.path);
   }
   if (platformSet.contains('windows')) {
     await _copyDirectory(
@@ -164,6 +167,22 @@ Future<void> _injectPayments(String templateRoot, String targetPath, Set<String>
     }
   }
   await pubspecFile.writeAsString(pubspec);
+}
+
+Future<void> _configureMacos(String targetPath) async {
+  for (final name in ['DebugProfile.entitlements', 'Release.entitlements']) {
+    final file = File('$targetPath/macos/Runner/$name');
+    if (!await file.exists()) continue;
+    final xml = await file.readAsString();
+    if (!xml.contains('com.apple.security.network.client')) {
+      await file.writeAsString(
+        xml.replaceFirst(
+          '</dict>',
+          '\t<key>com.apple.security.network.client</key>\n\t<true/>\n</dict>',
+        ),
+      );
+    }
+  }
 }
 
 Future<void> _configureAndroid(String templateRoot, String targetPath, String org, String snakeName, String displayName, String flavor, String channel) async {
@@ -273,7 +292,8 @@ String _rebrand(String content, String snakeName, String displayName, String fla
     .replaceAll('zephyr.app', '$snakeName.app')
     .replaceAll('title: zephyr', 'title: $snakeName')
     .replaceAll('display_name: zephyr', 'display_name: $displayName')
-    .replaceAll("defaultValue: 'Zephyr'", "defaultValue: '$displayName'");
+    .replaceAll("defaultValue: 'Zephyr'", "defaultValue: '$displayName'")
+    .replaceAll('\n    - tool/templates/**', '');
 
 String _prompt(String label, String defaultValue) {
   stdout.write('$label [$defaultValue]: ');

@@ -1,28 +1,25 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:logger/logger.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:open_file/open_file.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
-import '../widgets/cached_image.dart';
+import '../generated/l10n.dart';
 import '../widgets/dialogs/permission_dialog.dart';
 import '../widgets/dialogs/upgrade_dialog.dart';
-import '../widgets/widget_theme.dart';
+import '../widgets/feedback/widget_theme.dart';
+import '../widgets/media/cached_image.dart';
 import 'config/app_config.dart';
 import 'database/app_database.dart';
 import 'database/app_prefs.dart';
@@ -31,6 +28,7 @@ import 'mixins/permission_mixin.dart';
 import 'models/download_task.dart';
 import 'models/sdk_config.dart';
 import 'models/upgrade_info.dart';
+import 'platform/platform_adapter.dart';
 
 part 'network/api_client.dart';
 part 'network/api_service.dart';
@@ -41,25 +39,36 @@ class RuntimeConfig {
   RuntimeConfig._();
 
   bool _isInit = false;
-  late final Directory directory;
-  late final String compressedOutputPath;
+  String directoryPath = '';
+  String compressedOutputPath = '';
   String appName = AppConfig.appName;
   final SdkConfig sdkConfig = SdkConfig();
 
   Future<void> init() async {
     if (_isInit) return;
     _isInit = true;
-    directory = await getApplicationSupportDirectory();
-    compressedOutputPath = p.join(directory.path, 'compress');
-    await Directory(compressedOutputPath).create(recursive: true);
+    if (kIsWeb) {
+      directoryPath = '';
+      compressedOutputPath = '';
+      return;
+    }
+    final dirs = await initAppDirectories();
+    directoryPath = dirs.supportPath;
+    compressedOutputPath = dirs.compressPath;
   }
 }
 
 class StorageHub {
   StorageHub._();
-  final database = AppDatabase();
-  late AppPrefs config;
-  Future<void> init() async => config = await AppPrefs.create(database);
+
+  AppDatabase? _database;
+  AppDatabase get database => _database ??= AppDatabase();
+  AppPrefs config = AppPrefs.memory();
+
+  Future<void> init() async {
+    if (kIsWeb) return;
+    config = await AppPrefs.create(database);
+  }
 }
 
 class ErrorReporter {
@@ -76,7 +85,7 @@ class ErrorReporter {
       case PermissionException():
         SmartDialog.show(clickMaskDismiss: false, backType: SmartBackType.block, builder: (_) => PermissionDialog(exception: err));
       case InsufficientPointsException():
-        SmartDialog.showToast('积分余额不足');
+        SmartDialog.showToast(S.current.insufficientPoints);
       case DioException(:final message) when message != null && message.isNotEmpty:
         SmartDialog.showToast(message);
       case LoginCancelException() || _:
@@ -106,15 +115,19 @@ class ZephyrCore {
 
   Future<void> init() async {
     if (_initialized) return;
-    await Future.wait([config.init(), tools.init(), db.init()]);
+    final sysCode = PlatformDispatcher.instance.locale.languageCode;
+    final initLocale = S.delegate.supportedLocales.any((l) => l.languageCode == sysCode)
+        ? Locale(sysCode)
+        : const Locale('zh');
+    await Future.wait([config.init(), tools.init(), db.init(), S.load(initLocale)]);
     apis.init();
-    widgetTheme.loadFailWidget = (_, _, reload) => Center(
+    widgetTheme.loadFailWidget = (ctx, _, reload) => Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const CachedImage(assetUrl: 'assets/images/offline.png', width: 196),
           const SizedBox(height: 10),
-          ElevatedButton(onPressed: reload, child: const Text('重试')),
+          ElevatedButton(onPressed: reload, child: Text(S.maybeOf(ctx)?.retry ?? S.current.retry)),
         ],
       ),
     );

@@ -1,11 +1,11 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 
-import 'widget_theme.dart';
+import '../../core/platform/platform_adapter.dart';
+import '../feedback/widget_theme.dart';
 
 Widget _errorBuilder(BuildContext context, String url, Object error, {double? width, double? height}) =>
     SizedBox(width: width, height: height, child: const Center(child: Icon(Icons.error)));
@@ -28,8 +28,7 @@ class CachedConfig {
 }
 
 class CachedImage extends StatelessWidget {
-  final String? imageUrl, assetUrl, package;
-  final File? file;
+  final String? imageUrl, assetUrl, filePath, package;
   final Uint8List? memory;
   final double? width, height;
   final BorderRadiusGeometry? borderRadius;
@@ -42,7 +41,7 @@ class CachedImage extends StatelessWidget {
     super.key,
     this.imageUrl,
     this.assetUrl,
-    this.file,
+    this.filePath,
     this.memory,
     this.width,
     this.height,
@@ -62,9 +61,10 @@ class CachedImage extends StatelessWidget {
     final memW = _px(width, dpr), memH = _px(height, dpr);
     final cfg = config ?? const CachedConfig();
 
-    final localProvider = switch ((file, assetUrl, memory)) {
-      (final f?, _, _) => FileImage(f) as ImageProvider,
-      (_, final a?, _) when a.isNotEmpty => AssetImage(a, package: package),
+    final fileProvider = localFileImageProvider(filePath);
+    final localProvider = switch ((fileProvider, assetUrl, memory)) {
+      (final f?, _, _) => f,
+      (_, final a?, _) when a.isNotEmpty => AssetImage(a, package: package) as ImageProvider,
       (_, _, final m?) => MemoryImage(m),
       _ => null,
     };
@@ -81,22 +81,34 @@ class CachedImage extends StatelessWidget {
         gaplessPlayback: true,
       );
     } else if (imageUrl != null && imageUrl!.isNotEmpty) {
-      child = CachedNetworkImage(
-        imageUrl: imageUrl!,
-        width: width,
-        height: height,
-        fit: fit,
-        color: imageColor,
-        filterQuality: filterQuality,
-        fadeInDuration: Duration.zero,
-        fadeOutDuration: Duration.zero,
-        placeholderFadeInDuration: Duration.zero,
-        useOldImageOnUrlChange: true,
-        memCacheWidth: memW,
-        memCacheHeight: memH,
-        placeholder: (ctx, url) => cfg.placeholder(ctx, url, width: width, height: height),
-        errorWidget: (ctx, url, err) => cfg.errorBuilder(ctx, url, err, width: width, height: height),
-      );
+      if (imageUrl!.startsWith('blob:') || imageUrl!.startsWith('data:')) {
+        child = Image.network(
+          imageUrl!,
+          width: width,
+          height: height,
+          fit: fit,
+          color: imageColor,
+          filterQuality: filterQuality,
+          errorBuilder: (ctx, err, _) => cfg.errorBuilder(ctx, imageUrl!, err, width: width, height: height),
+        );
+      } else {
+        child = CachedNetworkImage(
+          imageUrl: imageUrl!,
+          width: width,
+          height: height,
+          fit: fit,
+          color: imageColor,
+          filterQuality: filterQuality,
+          fadeInDuration: Duration.zero,
+          fadeOutDuration: Duration.zero,
+          placeholderFadeInDuration: Duration.zero,
+          useOldImageOnUrlChange: true,
+          memCacheWidth: memW,
+          memCacheHeight: memH,
+          placeholder: (ctx, url) => cfg.placeholder(ctx, url, width: width, height: height),
+          errorWidget: (ctx, url, err) => cfg.errorBuilder(ctx, url, err, width: width, height: height),
+        );
+      }
     } else {
       child = cfg.placeholder(context, '', width: width, height: height);
     }

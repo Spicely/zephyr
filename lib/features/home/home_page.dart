@@ -1,9 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../widgets/cached_image.dart';
-import '../../widgets/page_shell.dart';
+import '../../core/zephyr.dart';
+import '../../generated/l10n.dart';
+import '../../widgets/layout/page_shell.dart';
+import '../../widgets/media/cached_image.dart';
 import 'global_controller.dart';
 import 'home_controller.dart';
 
@@ -12,29 +15,32 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
     final homeState = ref.watch(homeControllerProvider);
     final homeController = ref.read(homeControllerProvider.notifier);
-    final menuItems = ref.watch(globalControllerProvider.select((s) => s.menuItems));
+    final menuItems = ref.watch(globalControllerProvider.select((st) => st.menuItems));
     final safeIndex = menuItems.isEmpty ? 0 : homeState.currentIndex.clamp(0, menuItems.length - 1);
+
+    String resolveLabel(String key, String fallback) => switch (key) {
+      'home' => s.tabHome,
+      'make_same' => s.tabTemplates,
+      'works' => s.tabWorks,
+      'mine' => s.tabMine,
+      _ => fallback,
+    };
 
     return PageShell(
       isBackToDesktop: true,
+      onExitBefore: () => SmartDialog.showToast(s.pressAgainToExit),
       child: Scaffold(
-        appBar: AppBar(title: const Text('Zephyr'), centerTitle: true),
+        appBar: AppBar(title: Text(zephyr.config.appName), centerTitle: true),
         body: menuItems.isEmpty
             ? const SizedBox.shrink()
             : PageView(
                 controller: homeController.pageController,
                 onPageChanged: homeController.onPageChanged,
                 children: [
-                  for (final e in menuItems)
-                    switch (e.key) {
-                      'home' => const Center(child: Text('Home')),
-                      'make_same' => const Center(child: Text('Templates')),
-                      'works' => const Center(child: Text('Works')),
-                      'mine' => const Center(child: Text('Profile')),
-                      _ => const SizedBox.shrink(),
-                    },
+                  for (final e in menuItems) Center(child: Text(resolveLabel(e.key, e.label))),
                 ],
               ),
         bottomNavigationBar: menuItems.length < 2
@@ -57,7 +63,7 @@ class HomePage extends ConsumerWidget {
                       activeIcon: e.activeIcon.startsWith('http')
                           ? CachedImage(imageUrl: e.activeIcon, width: 28.w, height: 28.w, fit: BoxFit.cover)
                           : CachedImage(assetUrl: e.activeIcon, width: 28.w, height: 28.w, fit: BoxFit.cover),
-                      label: e.label,
+                      label: resolveLabel(e.key, e.label),
                     ),
                 ],
                 onTap: homeController.onChangeIndex,

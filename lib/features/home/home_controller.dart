@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HomeState {
   final int currentIndex;
@@ -10,7 +10,7 @@ class HomeState {
 }
 
 class HomeController extends Notifier<HomeState> {
-  late final PageController pageController;
+  late PageController pageController;
 
   @override
   HomeState build() {

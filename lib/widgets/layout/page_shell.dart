@@ -1,9 +1,7 @@
-import 'dart:io';
-
 import 'package:back_to_desktop/back_to_desktop.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PageShell extends StatefulWidget {
   final Widget? child;
@@ -47,7 +45,7 @@ class _PageShellState extends State<PageShell> {
     canPop: false,
     onPopInvokedWithResult: (didPop, _) async {
       if (didPop) return;
-      if (widget.isBackToDesktop && !kIsWeb && Platform.isAndroid) {
+      if (widget.isBackToDesktop && !kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
         await BackToDesktop.backToDesktop();
         return;
       }

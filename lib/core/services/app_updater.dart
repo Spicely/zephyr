@@ -63,14 +63,14 @@ class AppUpdater with PermissionMixin {
     if (isDownloading.value || target.isEmpty) return;
     isDownloading.value = true;
     try {
-      if (Platform.isIOS) {
+      if (kIsWeb || defaultTargetPlatform == TargetPlatform.iOS) {
         final uri = Uri.tryParse(target);
         if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
         return;
       }
-      final dest = p.join(zephyr.config.directory.path, 'updates', p.basename(target));
+      final dest = p.join(zephyr.config.directoryPath, 'updates', p.basename(target));
       final saved = await zephyr.tools.downloadTo(target, dest, onProgress: (v) => progress.value = v);
-      if (Platform.isAndroid) await requestInstallPermission();
+      if (defaultTargetPlatform == TargetPlatform.android) await requestInstallPermission();
       await zephyr.tools.openFile(saved);
     } catch (e) {
       progress.value = 0.0;

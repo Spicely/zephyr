@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../widgets/page_shell.dart';
+import '../../widgets/layout/page_shell.dart';
 import 'browser_controller.dart';
 
 class BrowserPage extends ConsumerWidget {

@@ -12,10 +12,17 @@ class ConfigModel extends Table {
 }
 
 class AppPrefs {
-  final AppDatabase _db;
+  final AppDatabase? _db;
   late ConfigModelData _data;
 
   AppPrefs._(this._db);
+
+  /// In-memory fallback used on Web (or before SQLite initialization).
+  factory AppPrefs.memory({bool isAgreement = false}) {
+    final prefs = AppPrefs._(null);
+    prefs._data = ConfigModelData(id: 1, isAgreement: isAgreement);
+    return prefs;
+  }
 
   static Future<AppPrefs> create(AppDatabase db) async {
     final prefs = AppPrefs._(db);
@@ -35,6 +42,9 @@ class AppPrefs {
   Future<void> setAgreement(bool value) async {
     if (_data.isAgreement == value) return;
     _data = _data.copyWith(isAgreement: value);
-    await _db.update(_db.configModel).replace(_data);
+    final db = _db;
+    if (db != null) {
+      await db.update(db.configModel).replace(_data);
+    }
   }
 }

@@ -1,17 +1,55 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_html/flutter_html.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/zephyr.dart';
 import '../../gen/assets.gen.dart';
-import '../primary_button.dart';
+import '../../generated/l10n.dart';
+import '../buttons/primary_button.dart';
 
 class UpgradeDialog extends StatelessWidget {
   const UpgradeDialog({super.key});
 
+  static List<InlineSpan> _parseHtmlSpans(String raw) {
+    final normalized = raw
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</p>|</li>', caseSensitive: false), '\n');
+    final linkReg = RegExp(r'<a\s+[^>]*href=["\x27]([^"\x27]+)["\x27][^>]*>(.*?)</a>', caseSensitive: false, dotAll: true);
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+
+    String stripTags(String s) => s.replaceAll(RegExp(r'<[^>]*>'), '');
+
+    for (final m in linkReg.allMatches(normalized)) {
+      if (m.start > cursor) {
+        spans.add(TextSpan(text: stripTags(normalized.substring(cursor, m.start))));
+      }
+      final href = m.group(1) ?? '';
+      final label = stripTags(m.group(2) ?? href);
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: GestureDetector(
+            onTap: () async {
+              final uri = Uri.tryParse(href);
+              if (uri != null && await canLaunchUrl(uri)) await launchUrl(uri);
+            },
+            child: Text(label, style: TextStyle(fontSize: 12.sp, color: Colors.blue, decoration: TextDecoration.underline)),
+          ),
+        ),
+      );
+      cursor = m.end;
+    }
+    if (cursor < normalized.length) {
+      spans.add(TextSpan(text: stripTags(normalized.substring(cursor))));
+    }
+    return spans;
+  }
+
   Widget _buildActions(BuildContext context, bool isForce) {
+    final s = S.of(context);
     if (zephyr.upgrade.isDownloading.value) {
       final val = zephyr.upgrade.progress.value.clamp(0.0, 1.0);
       return Column(
@@ -20,14 +58,14 @@ class UpgradeDialog extends StatelessWidget {
           8.verticalSpace,
           LinearProgressIndicator(value: val, minHeight: 8.h, borderRadius: BorderRadius.circular(6), backgroundColor: Colors.grey[300], color: Theme.of(context).primaryColor),
           10.verticalSpace,
-          Text('下载中，请稍后', style: TextStyle(fontSize: 16.sp, color: Colors.grey)),
+          Text(s.downloadingWait, style: TextStyle(fontSize: 16.sp, color: Colors.grey)),
         ],
       );
     }
     final confirm = PrimaryButton(
       height: 42.h,
       onPressed: zephyr.upgrade.upgrade,
-      child: Text('立即更新', style: TextStyle(fontSize: 16.sp, color: Colors.black, fontWeight: FontWeight.w500)),
+      child: Text(s.upgradeNow, style: TextStyle(fontSize: 16.sp, color: Colors.black, fontWeight: FontWeight.w500)),
     );
     if (isForce) return confirm;
     return Row(
@@ -46,7 +84,7 @@ class UpgradeDialog extends StatelessWidget {
                 zephyr.upgrade.cancelUpgrade();
                 SmartDialog.dismiss(tag: 'upgrade_dialog');
               },
-              child: Text('取消更新', style: TextStyle(fontSize: 16.sp, color: Colors.black, fontWeight: FontWeight.w500), maxLines: 1),
+              child: Text(s.cancelUpgrade, style: TextStyle(fontSize: 16.sp, color: Colors.black, fontWeight: FontWeight.w500), maxLines: 1),
             ),
           ),
         ),
@@ -60,6 +98,7 @@ class UpgradeDialog extends StatelessWidget {
     listenable: zephyr.upgrade.data,
     builder: (context, _) {
       final info = zephyr.upgrade.data.value;
+      final s = S.of(context);
       return PopScope(
         canPop: !info.isForceUpgrade,
         child: Align(
@@ -82,7 +121,7 @@ class UpgradeDialog extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('发现新版本', style: TextStyle(fontSize: 23.sp, color: const Color(0xFF1C1C1C), fontWeight: FontWeight.w700)),
+                              Text(s.newVersionFound, style: TextStyle(fontSize: 23.sp, color: const Color(0xFF1C1C1C), fontWeight: FontWeight.w700)),
                               6.verticalSpace,
                               Text(info.versionCode, style: TextStyle(fontSize: 13.sp, color: const Color(0xFF666666))),
                             ],
@@ -94,16 +133,16 @@ class UpgradeDialog extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('更新内容：', style: TextStyle(fontSize: 13.sp, color: const Color(0xFF333333))),
+                              Text(s.updateContentLabel, style: TextStyle(fontSize: 13.sp, color: const Color(0xFF333333))),
+                              4.verticalSpace,
                               SizedBox(
                                 height: 70.h,
                                 child: SingleChildScrollView(
-                                  child: Html(
-                                    data: info.versionDesc,
-                                    onLinkTap: (url, _, _) async {
-                                      final uri = url != null ? Uri.tryParse(url) : null;
-                                      if (uri != null && await canLaunchUrl(uri)) await launchUrl(uri);
-                                    },
+                                  child: Text.rich(
+                                    TextSpan(
+                                      style: TextStyle(fontSize: 12.sp, height: 1.45, color: const Color(0xFF4B5563)),
+                                      children: _parseHtmlSpans(info.versionDesc),
+                                    ),
                                   ),
                                 ),
                               ),

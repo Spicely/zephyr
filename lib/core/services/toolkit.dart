@@ -1,30 +1,29 @@
 part of '../zephyr.dart';
 
-Future<int> _computeDirBytes(String rootPath) async {
-  final dir = Directory(rootPath);
-  if (!await dir.exists()) return 0;
-  var total = 0;
-  await for (final e in dir.list(recursive: true, followLinks: false)) {
-    if (e is File) {
-      try {
-        total += (await e.stat()).size;
-      } on FileSystemException {
-        // 忽略并发清理中的临时缓存文件
-      }
-    }
-  }
-  return total;
-}
-
 class Toolkit {
   Toolkit._();
 
   final ValueNotifier<List<DownloadTask>> downloads = ValueNotifier([]);
-  String version = '';
-  final bool isDesktop = !kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
-  final bool isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+  String version = '1.0.0';
 
-  Future<void> init() async => version = (await PackageInfo.fromPlatform()).version;
+  bool get isDesktop =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux);
+
+  bool get isMobile =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  Future<void> init() async {
+    try {
+      version = (await PackageInfo.fromPlatform()).version;
+    } catch (_) {
+      version = '1.0.0';
+    }
+  }
 
   Future<void> exceptionCapture(
     FutureOr<void> Function() cb, {
@@ -40,7 +39,17 @@ class Toolkit {
     }
   }
 
-  String get platform => Platform.operatingSystem == 'macos' ? 'macOS' : Platform.operatingSystem;
+  String get platform {
+    if (kIsWeb) return 'web';
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.macOS => 'macOS',
+      TargetPlatform.windows => 'windows',
+      TargetPlatform.linux => 'linux',
+      TargetPlatform.iOS => 'ios',
+      TargetPlatform.android => 'android',
+      TargetPlatform.fuchsia => 'fuchsia',
+    };
+  }
 
   String getSecrecyMobile(String mobile) => mobile.length < 11 ? mobile : mobile.replaceRange(3, 7, '****');
 
@@ -56,8 +65,8 @@ class Toolkit {
   }
 
   Future<String> getCacheSize() async {
-    final dir = await getTemporaryDirectory();
-    return getFileSize(await Isolate.run(() => _computeDirBytes(dir.path)), asFixed: 2, separator: '');
+    final bytes = await computeTempCacheSizeBytes();
+    return getFileSize(bytes, asFixed: 2, separator: '');
   }
 
   bool isEmpty(dynamic data) => switch (data) {
@@ -102,39 +111,19 @@ class Toolkit {
     String savePath, {
     CancelToken? cancelToken,
     ValueChanged<double>? onProgress,
-  }) async {
-    final target = File(savePath);
-    if (await target.exists()) return savePath;
-    await target.parent.create(recursive: true);
-    final tmp = File('$savePath.tmp');
-    var last = -1.0;
-    try {
-      await zephyr.apis.client.rawDio.download(
-        url,
-        tmp.path,
-        cancelToken: cancelToken,
-        onReceiveProgress: (count, total) {
-          if (total <= 0 || onProgress == null) return;
-          final next = (count / total).clamp(0.0, 1.0);
-          if (next == 1.0 || (next - last).abs() >= 0.01) {
-            last = next;
-            onProgress(next);
-          }
-        },
-      );
-      await tmp.rename(savePath);
-      return savePath;
-    } catch (_) {
-      if (await tmp.exists()) await tmp.delete();
-      rethrow;
-    }
-  }
+  }) => downloadUrlToLocalFile(
+    zephyr.apis.client.rawDio,
+    url,
+    savePath,
+    cancelToken: cancelToken,
+    onProgress: onProgress,
+  );
 
   Future<String> downloadAndSaveFile(String url, {CancelToken? cancelToken, String folder = 'downloads'}) async {
     final segs = Uri.parse(url).pathSegments;
     final name = (segs.isNotEmpty && segs.last.isNotEmpty) ? segs.last : const Uuid().v4();
-    final savePath = p.join(zephyr.config.directory.path, folder, name);
-    if (await File(savePath).exists()) return savePath;
+    final savePath = p.join(zephyr.config.directoryPath, folder, name);
+    if (await localFileExistsAsync(savePath)) return savePath;
 
     final id = const Uuid().v4();
     downloads.value = [...downloads.value, DownloadTask(id: id, name: name, progress: 0)];
