@@ -89,6 +89,8 @@ void main() {
         expect(flavorGradleText, contains('resValues = true'));
         expect(flavorGradleText, contains('checkReleaseBuilds = false'));
         expect(flavorGradleText, contains('ApplicationAndroidComponentsExtension'));
+        expect(flavorGradleText, contains('tasks.matching'));
+        expect(flavorGradleText, isNot(contains('afterEvaluate')));
 
         // 5. Pure-Kotlin WalleChannelHandler.kt + MainActivity.kt wiring
         final kotlinPkgDir = p.join(appDir, 'android', 'app', 'src', 'main', 'kotlin', 'com', 'acme', 'demo_app');
@@ -142,7 +144,7 @@ void main() {
 
         final gradleRes = await Process.run(
           Platform.isWindows ? 'gradlew.bat' : './gradlew',
-          [':app:testAcmeDebugUnitTest', '--no-daemon'],
+          [':app:testAcmeDebugUnitTest', ':app:assembleAcmeDebug', '--no-daemon'],
           workingDirectory: p.join(appDir, 'android'),
           environment: gradleEnv,
           runInShell: true,
@@ -151,6 +153,19 @@ void main() {
           gradleRes.exitCode,
           0,
           reason: 'Gradle AGP 9 / Kotlin Walle test failed:\nSTDOUT:\n${gradleRes.stdout}\nSTDERR:\n${gradleRes.stderr}',
+        );
+
+        final debugApkDir = Directory(p.join(appDir, 'build', 'app', 'outputs', 'apk', 'acme', 'debug'));
+        final debugApkFiles = debugApkDir.existsSync()
+            ? debugApkDir.listSync().whereType<File>().toList()
+            : <File>[];
+        final namePattern = RegExp(r'^acme_\([^)]+\)_\[com\.acme\.demo_app\]_\d+_debug\.apk$');
+        final renamedApk = debugApkFiles.where((f) => namePattern.hasMatch(p.basename(f.path))).firstOrNull;
+        expect(
+          renamedApk != null && renamedApk.lengthSync() > 0,
+          isTrue,
+          reason:
+              'Expected renamed APK matching ${namePattern.pattern}. Actual files in ${debugApkDir.path}: ${debugApkFiles.map((e) => p.basename(e.path)).toList()}',
         );
       } finally {
         if (tmpDir.existsSync()) {

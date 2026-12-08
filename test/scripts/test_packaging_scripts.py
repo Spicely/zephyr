@@ -246,6 +246,88 @@ class ScriptsSanitizationAndNotifyTests(unittest.TestCase):
             self.assertIn("https://cdn.demo.example.net/temp/client-apk/zephyr/", res.stdout)
             self.assertIn("跳过钉钉通知", res.stdout)
 
+    def test_build_sh_venv_pip_failure_falls_back_to_user_install(self) -> None:
+        sh_text = BUILD_SH.read_text(encoding="utf-8")
+        self.assertIn(
+            'if "$venv_python" -m pip install',
+            sh_text,
+            "venv pip install must be guarded in an if-condition under set -euo pipefail",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_bin = Path(tmp) / "bin"
+            fake_bin.mkdir()
+            state_file = Path(tmp) / "user_installed"
+            fake_py = fake_bin / "python3"
+            fake_py.write_text(
+                f"""#!/bin/bash
+set -e
+if [[ "$1" == "-c" && "$2" == "import obs" ]]; then
+  [[ -f "{state_file}" ]] && exit 0 || exit 1
+fi
+if [[ "$1" == "-m" && "$2" == "venv" ]]; then
+  mkdir -p "$3/bin"
+  cat > "$3/bin/python" <<'INNER'
+#!/bin/bash
+exit 1
+INNER
+  chmod +x "$3/bin/python"
+  exit 0
+fi
+if [[ "$1" == "-m" && "$2" == "pip" && "$3" == "install" && "$4" == "--user" ]]; then
+  touch "{state_file}"
+  exit 0
+fi
+if [[ "$1" == *"obs_apk_upload.py" ]]; then
+  echo '{{"bucket":"b","prefix":"p","project":"zephyr","credentialSource":"env"}}'
+  exit 0
+fi
+if [[ "$1" == "-" ]]; then
+  echo "obs ready"
+  exit 0
+fi
+exit 0
+""",
+                encoding="utf-8",
+            )
+            fake_py.chmod(0o755)
+            tmp_scripts = Path(tmp) / "scripts"
+            tmp_scripts.mkdir()
+            for item in SCRIPTS_DIR.iterdir():
+                if item.is_file() and not item.name.startswith("."):
+                    target = tmp_scripts / item.name
+                    target.write_bytes(item.read_bytes())
+                    if item.suffix in {".sh", ".py"}:
+                        target.chmod(0o755)
+
+            env = _clean_obs_env({"PATH": f"{fake_bin}:{os.environ.get('PATH', '')}"})
+            res = subprocess.run(
+                ["bash", str(tmp_scripts / "build_and_notify_apk.sh"), "--check-obs"],
+                capture_output=True,
+                text=True,
+                cwd=tmp,
+                env=env,
+            )
+            self.assertEqual(res.returncode, 0, msg=f"STDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}")
+            self.assertTrue(state_file.exists(), "Expected fallback to pip install --user")
+
+    def test_build_ps1_guards_git_log_and_validates_dingtalk_errcode(self) -> None:
+        ps1_text = (SCRIPTS_DIR / "build_and_notify_apk.ps1").read_text(encoding="utf-8")
+        self.assertNotIn(
+            'git log -n 3 --pretty=format:"- %s (%h - %an)" 2>$null',
+            ps1_text,
+            "Bare git log 2>$null under $ErrorActionPreference = 'Stop' crashes PowerShell 5.1",
+        )
+        self.assertIn("$Response.errcode", ps1_text)
+
+    def test_gitignore_ignores_nested_pycache(self) -> None:
+        res = subprocess.run(
+            ["git", "check-ignore", "test/scripts/__pycache__/foo.pyc"],
+            capture_output=True,
+            text=True,
+            cwd=REPO_ROOT,
+        )
+        self.assertEqual(res.returncode, 0, msg="test/scripts/__pycache__ should be gitignored")
+
 
 if __name__ == "__main__":
     unittest.main()

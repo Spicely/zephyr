@@ -263,7 +263,19 @@ if ($SkipNotify -or $DryRun -or -not $env:DINGTALK_WEBHOOK_URL) {
     exit 0
 }
 
-$GitChanges = (git log -n 3 --pretty=format:"- %s (%h - %an)" 2>$null) -join "`n"
+$GitChanges = ""
+$prevPref = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+    $gitOutput = & git log -n 3 --pretty=format:"- %s (%h - %an)" 2>&1
+    if ($LASTEXITCODE -eq 0 -and $gitOutput) {
+        $GitChanges = ($gitOutput | Where-Object { $_ -is [string] }) -join "`n"
+    }
+} catch {
+    $GitChanges = ""
+} finally {
+    $ErrorActionPreference = $prevPref
+}
 if (-not $GitChanges) { $GitChanges = "- 暂无 Git 提交记录" }
 $BuildTime = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 
@@ -300,4 +312,9 @@ $Payload = @{
 } | ConvertTo-Json -Depth 5
 
 $Response = Invoke-RestMethod -Uri $env:DINGTALK_WEBHOOK_URL -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($Payload))
-Write-Host "📨 钉钉接口返回: $($Response | ConvertTo-Json -Compress)" -ForegroundColor Green
+Write-Host "📨 钉钉接口返回: $($Response | ConvertTo-Json -Compress)" -ForegroundColor Cyan
+if ($null -eq $Response -or $Response.errcode -ne 0) {
+    Write-Host "⚠️ 钉钉通知发送失败，请检查机器人安全设置。" -ForegroundColor Red
+    exit 1
+}
+Write-Host "🎉 打包、上传华为云 OBS 并发送钉钉通知全部完成！" -ForegroundColor Green

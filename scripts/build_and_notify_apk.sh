@@ -139,9 +139,9 @@ resolve_obs_python() {
   fi
 
   echo "📦 正在准备华为云 OBS Python SDK (esdk-obs-python==3.26.6)..." >&2
-  if "$base_python" -m venv "$venv_dir" >/dev/null 2>&1; then
-    "$venv_python" -m pip install --disable-pip-version-check -q -r "$SCRIPT_DIR/requirements-obs.txt" >&2
-    if "$venv_python" -c "import obs" >/dev/null 2>&1; then
+  if "$base_python" -m venv "$venv_dir" >/dev/null 2>&1 && [[ -x "$venv_python" ]]; then
+    if "$venv_python" -m pip install --disable-pip-version-check -q -r "$SCRIPT_DIR/requirements-obs.txt" >&2 \
+      && "$venv_python" -c "import obs" >/dev/null 2>&1; then
       echo "$venv_python"
       return 0
     fi

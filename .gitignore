@@ -20,4 +20,5 @@ scripts/.obs.env
 scripts/.notify.env
 scripts/obs_credentials.csv
 scripts/.venv-obs/
-scripts/__pycache__/
+**/__pycache__/
+*.py[cod]

@@ -331,8 +331,8 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
         val apkDir = layout.buildDirectory.dir("outputs/apk/\$flavorName/\$buildTypeName")
         val flutterApkDir = layout.buildDirectory.dir("outputs/flutter-apk")
 
-        afterEvaluate {
-            tasks.findByName("assemble\$variantCap")?.doLast {
+        tasks.matching { it.name == "assemble\$variantCap" }.configureEach {
+            doLast {
                 val outDir = apkDir.get().asFile
                 val candidate = outDir.listFiles()
                     ?.filter { it.isFile && it.extension == "apk" && !it.name.contains("_[") }
