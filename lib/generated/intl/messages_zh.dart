@@ -20,9 +20,14 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'zh';
 
-  static String m0(appName) => "${appName}正在向您获取“应用安装权限”，同意后，用于在应用内打开应用的安装页面，以便用户安装最新的应用。";
+  static String m0(appName) =>
+      "${appName}正在向您获取“应用安装权限”，同意后，用于在应用内打开应用的安装页面，以便用户安装最新的应用。";
+
   static String m1(seconds) => "重新获取${seconds}s";
-  static String m2(appName) => "${appName}正在向您获取“存储权限”，同意后，用于为您提供图片保存/视频保存/文件下载功能";
+
+  static String m2(appName) =>
+      "${appName}正在向您获取“存储权限”，同意后，用于为您提供图片保存/视频保存/文件下载功能";
+
   static String m3(appName) => "欢迎使用 ${appName}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -45,8 +50,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "noData": MessageLookupByLibrary.simpleMessage("暂无数据"),
     "openAppSettingsPrompt": MessageLookupByLibrary.simpleMessage("是否打开应用设置"),
     "pressAgainToExit": MessageLookupByLibrary.simpleMessage("再按一次退出应用"),
-    "privacyClauses": MessageLookupByLibrary.simpleMessage("请仔细阅读并理解以下隐私政策：\n1. 我们会收集您的设备信息、位置信息、日志信息等，以便为您提供更好的服务和体验。\n2. 我们会使用您的个人信息进行数据分析，以便为您提供个性化的服务和推荐。\n3. 我们会采取合理的安全措施保护您的个人信息，防止未经授权的访问、使用、披露或破坏。\n4. 您有权访问、修改、删除您的个人信息，并有权要求我们停止收集、使用您的个人信息。\n5. 我们会根据法律法规的要求，及时更新隐私政策，并在必要时通知您。"),
-    "privacyIntro": MessageLookupByLibrary.simpleMessage("我们非常重视您的隐私保护，特此向您说明我们如何收集、使用、存储和保护您的个人信息。"),
+    "privacyClauses": MessageLookupByLibrary.simpleMessage(
+      "请仔细阅读并理解以下隐私政策：\n1. 我们会收集您的设备信息、位置信息、日志信息等，以便为您提供更好的服务和体验。\n2. 我们会使用您的个人信息进行数据分析，以便为您提供个性化的服务和推荐。\n3. 我们会采取合理的安全措施保护您的个人信息，防止未经授权的访问、使用、披露或破坏。\n4. 您有权访问、修改、删除您的个人信息，并有权要求我们停止收集、使用您的个人信息。\n5. 我们会根据法律法规的要求，及时更新隐私政策，并在必要时通知您。",
+    ),
+    "privacyIntro": MessageLookupByLibrary.simpleMessage(
+      "我们非常重视您的隐私保护，特此向您说明我们如何收集、使用、存储和保护您的个人信息。",
+    ),
     "privacyPolicyLink": MessageLookupByLibrary.simpleMessage("《隐私协议》"),
     "privacyPolicyTitle": MessageLookupByLibrary.simpleMessage("隐私协议"),
     "resendInSeconds": m1,
