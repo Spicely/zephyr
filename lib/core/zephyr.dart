@@ -42,6 +42,10 @@ class RuntimeConfig {
   String directoryPath = '';
   String compressedOutputPath = '';
   String appName = AppConfig.appName;
+  String get baseUrl => AppConfig.activeBaseUrl;
+  String get channel => AppConfig.activeChannel;
+  String get appId => AppConfig.activeAppId;
+  String get uid => AppConfig.walleUid;
   final SdkConfig sdkConfig = SdkConfig();
 
   Future<void> init() async {
@@ -119,7 +123,7 @@ class ZephyrCore {
     final initLocale = S.delegate.supportedLocales.any((l) => l.languageCode == sysCode)
         ? Locale(sysCode)
         : const Locale('zh');
-    await Future.wait([config.init(), tools.init(), db.init(), S.load(initLocale)]);
+    await Future.wait([AppConfig.init(), config.init(), tools.init(), db.init(), S.load(initLocale)]);
     apis.init();
     widgetTheme.loadFailWidget = (ctx, _, reload) => Center(
       child: Column(

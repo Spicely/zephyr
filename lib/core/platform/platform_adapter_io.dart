@@ -5,6 +5,7 @@ import 'dart:ui';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bugly/flutter_bugly.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -162,4 +163,23 @@ Widget? buildLocalFileImage(
   final file = File(clean);
   if (!file.existsSync()) return null;
   return Image.file(file, width: width, height: height, fit: fit);
+}
+
+const MethodChannel _walleChannel = MethodChannel('zephyr/walle');
+
+/// Reads Walle APK Signing Block metadata (`channel`, `projectId`, `domain`, `uid`) on Android.
+/// Safely returns an empty map on non-Android platforms or when the channel is unavailable.
+Future<Map<String, String>> readWalleChannelInfo() async {
+  if (!Platform.isAndroid) return const <String, String>{};
+  try {
+    final raw = await _walleChannel.invokeMapMethod<Object?, Object?>('getChannelInfo');
+    if (raw == null || raw.isEmpty) return const <String, String>{};
+    return <String, String>{
+      for (final entry in raw.entries)
+        if (entry.key is String && entry.value != null)
+          entry.key as String: entry.value.toString().trim(),
+    };
+  } catch (_) {
+    return const <String, String>{};
+  }
 }

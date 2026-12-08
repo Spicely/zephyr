@@ -8,12 +8,9 @@ class ApiService {
   void init() {
     client.baseUrl = AppConfig.activeBaseUrl;
 
-    client.headerBuilder = () async {
-      final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-      return {
-        'channel': isIos ? AppConfig.channelIos : AppConfig.channelAndroid,
-        'appId': isIos ? AppConfig.appIdIos : AppConfig.appIdAndroid,
-      };
+    client.headerBuilder = () async => {
+      'channel': AppConfig.activeChannel,
+      'appId': AppConfig.activeAppId,
     };
 
     client.responseValidator = (data) {

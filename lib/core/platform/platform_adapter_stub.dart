@@ -66,3 +66,6 @@ Widget? buildLocalFileImage(
   double? height,
   BoxFit fit = BoxFit.cover,
 }) => null;
+
+/// Reads Android Walle APK Signing Block metadata (no-op on Web).
+Future<Map<String, String>> readWalleChannelInfo() async => const <String, String>{};
