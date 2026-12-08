@@ -17,11 +17,29 @@ releases:
           target: ipa
           build_args:
             dart-define-from-file: config/dev.json
+  - name: test
+    jobs:
+      - name: release-test-android
+        package:
+          platform: android
+          name: release-test-android
+          target: apk
+          build_args:
+            flavor: zephyr
+            target-platform: android-arm,android-arm64
+            dart-define-from-file: config/test.json
+      - name: release-test-ios
+        package:
+          platform: ios
+          target: ipa
+          build_args:
+            dart-define-from-file: config/test.json
   - name: prod
     jobs:
       - name: release-android
         package:
           platform: android
+          name: release-android
           target: apk
           build_args:
             flavor: zephyr

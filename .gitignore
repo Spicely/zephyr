@@ -16,3 +16,8 @@ android/app/*.jks
 ios/Pods/
 ios/.symlinks/
 macos/Pods/
+scripts/.obs.env
+scripts/.notify.env
+scripts/obs_credentials.csv
+scripts/.venv-obs/
+scripts/__pycache__/

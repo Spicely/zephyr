@@ -1,0 +1,9 @@
+{
+  "APP_ENV": "test",
+  "APP_NAME": "Zephyr Test",
+  "BASE_URL": "https://test-api.example.com",
+  "CHANNEL_ANDROID": "TEST_ANDROID",
+  "CHANNEL_IOS": "TEST_IOS",
+  "APP_ID_ANDROID": "50",
+  "APP_ID_IOS": "51"
+}

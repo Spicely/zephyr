@@ -9,6 +9,13 @@
       "args": ["--dart-define-from-file=config/dev.json"]
     },
     {
+      "name": "Zephyr (Test)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=config/test.json"]
+    },
+    {
       "name": "Zephyr (Prod Release)",
       "request": "launch",
       "type": "dart",

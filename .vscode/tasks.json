@@ -2,14 +2,116 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Build Release APK",
+      "label": "编译 Zephyr 测试服 APK",
       "type": "shell",
-      "command": "flutter build apk --release --flavor zephyr --dart-define-from-file=config/prod.json --split-debug-info=build/symbols --obfuscate"
+      "command": "flutter clean && flutter pub get && flutter build apk --release --flavor zephyr --target lib/main.dart --dart-define-from-file=config/test.json --split-debug-info=build/symbols --obfuscate",
+      "osx": {
+        "command": "flutter clean && flutter pub get && flutter build apk --release --flavor zephyr --target lib/main.dart --dart-define-from-file=config/test.json --split-debug-info=build/symbols --obfuscate && open ${workspaceFolder}/build/app/outputs/apk/zephyr/release"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [],
+      "detail": "编译测试服 APK (config/test.json) 并打开输出目录"
     },
     {
-      "label": "Build Release IPA",
+      "label": "编译 Zephyr 正式服 APK",
       "type": "shell",
-      "command": "flutter build ipa --release --dart-define-from-file=config/prod.json --split-debug-info=build/symbols --obfuscate"
+      "command": "flutter clean && flutter pub get && flutter build apk --release --flavor zephyr --target lib/main.dart --dart-define-from-file=config/prod.json --split-debug-info=build/symbols --obfuscate",
+      "osx": {
+        "command": "flutter clean && flutter pub get && flutter build apk --release --flavor zephyr --target lib/main.dart --dart-define-from-file=config/prod.json --split-debug-info=build/symbols --obfuscate && open ${workspaceFolder}/build/app/outputs/apk/zephyr/release"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [],
+      "detail": "编译正式服 APK (config/prod.json) 并打开输出目录"
+    },
+    {
+      "label": "编译 Zephyr 开发服 APK",
+      "type": "shell",
+      "command": "flutter clean && flutter pub get && flutter build apk --release --flavor zephyr --target lib/main.dart --dart-define-from-file=config/dev.json --split-debug-info=build/symbols --obfuscate",
+      "osx": {
+        "command": "flutter clean && flutter pub get && flutter build apk --release --flavor zephyr --target lib/main.dart --dart-define-from-file=config/dev.json --split-debug-info=build/symbols --obfuscate && open ${workspaceFolder}/build/app/outputs/apk/zephyr/release"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": [],
+      "detail": "编译开发服 APK (config/dev.json) 并打开输出目录"
+    },
+    {
+      "label": "编译 Zephyr 正式服 IPA",
+      "type": "shell",
+      "command": "flutter clean && flutter pub get && flutter build ipa --release --obfuscate --split-debug-info=build/symbols --dart-define-from-file=config/prod.json",
+      "osx": {
+        "command": "flutter clean && flutter pub get && flutter build ipa --release --obfuscate --split-debug-info=build/symbols --dart-define-from-file=config/prod.json && open ${workspaceFolder}/build/ios/ipa"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [],
+      "detail": "编译正式服 IPA (config/prod.json) 并打开输出目录"
+    },
+    {
+      "label": "编译 Zephyr 正式服 APK 并上传通知",
+      "type": "shell",
+      "command": "./scripts/build_and_notify_apk.sh --env prod",
+      "windows": {
+        "command": "powershell -ExecutionPolicy Bypass -File ./scripts/build_and_notify_apk.ps1 -Env prod"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [],
+      "detail": "校验 config/prod.json BASE_URL -> 编译正式服 APK -> 上传至华为云 OBS -> 发送钉钉通知（可选）"
+    },
+    {
+      "label": "编译 Zephyr 测试服 APK 并上传通知",
+      "type": "shell",
+      "command": "./scripts/build_and_notify_apk.sh --env test",
+      "windows": {
+        "command": "powershell -ExecutionPolicy Bypass -File ./scripts/build_and_notify_apk.ps1 -Env test"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [],
+      "detail": "编译测试服 APK -> 上传至华为云 OBS -> 发送钉钉通知（可选）"
+    },
+    {
+      "label": "仅上传最新 APK 并发送通知",
+      "type": "shell",
+      "command": "./scripts/build_and_notify_apk.sh --env prod --skip-build",
+      "windows": {
+        "command": "powershell -ExecutionPolicy Bypass -File ./scripts/build_and_notify_apk.ps1 -Env prod -SkipBuild"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": [],
+      "detail": "跳过编译，直接将最新 APK 上传至华为云 OBS 并发送通知（可选）"
+    },
+    {
+      "label": "检查 OBS 上传配置",
+      "type": "shell",
+      "command": "./scripts/build_and_notify_apk.sh --check-obs",
+      "windows": {
+        "command": "powershell -ExecutionPolicy Bypass -File ./scripts/build_and_notify_apk.ps1 -CheckObs"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      },
+      "problemMatcher": [],
+      "detail": "初始化 OBS Python SDK 并检查本地 OBS 密钥与桶配置是否就绪"
     }
   ]
 }
